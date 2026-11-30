@@ -1,11 +1,126 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import UnderConstruction from '../components/UnderConstruction.astro';
+import WorldSection from '../components/WorldSection.astro';
 import { PAGES } from '../consts';
+import { withBase } from '../utils/url';
+import pic1 from '../assets/world/pic_1.png';
+import pic2 from '../assets/world/pic_2.png';
+import pic3 from '../assets/world/pic_3.png';
+import pic4 from '../assets/world/pic_4.png';
+import pic5 from '../assets/world/pic_5.png';
+import pic6 from '../assets/world/pic_6.png';
+import sketch1 from '../assets/world/pic_1.svg';
+import sketch2 from '../assets/world/pic_2.svg';
+import sketch3 from '../assets/world/pic_3.svg';
+import sketch4 from '../assets/world/pic_4.svg';
+import sketch5 from '../assets/world/pic_5.svg';
+import sketch6 from '../assets/world/pic_6.svg';
 
 const page = PAGES.world;
+
+// Placeholder copy: to be replaced with the final texts.
+const sections = [
+  {
+    image: pic1,
+    sketch: sketch1,
+    alt: 'Overview of the converted warehouse seen from the mezzanine',
+    eyebrow: 'The space',
+    title: 'One open warehouse',
+    text: 'A converted industrial warehouse, light-filled and open. One single volume for movement, strength, balance, rest and focus. Nothing is there for show; every element is used.',
+  },
+  {
+    image: pic2,
+    sketch: sketch2,
+    alt: 'Wooden movement hall with two slacklines along the windows',
+    eyebrow: 'Move',
+    title: 'The wooden movement hall',
+    text: 'A wide oak floor under the full roof height, with two slacklines along the tall windows. Open space for acro yoga, animal flow, stretching and group practice.',
+  },
+  {
+    image: pic3,
+    sketch: sketch3,
+    alt: 'Strength and calisthenics zone with racks, rings and a tools wall',
+    eyebrow: 'Get strong',
+    title: 'Strength & calisthenics',
+    text: 'Two racks on wooden platforms, a bar rig and gymnastic rings, and a tidy wall of kettlebells, maces and sandbags. Simple tools, used well.',
+  },
+  {
+    image: pic4,
+    sketch: sketch4,
+    alt: 'Mezzanine with a reading nook and a co-working table',
+    eyebrow: 'Focus',
+    title: 'The mezzanine',
+    text: 'Above it all, a reading nook full of books and a long oak table for working together, with a view over the whole space.',
+  },
+  {
+    image: pic5,
+    sketch: sketch5,
+    alt: 'Finnish sauna with a glass front next to a cool-down area',
+    eyebrow: 'Recover',
+    title: 'Sauna & changing rooms',
+    text: 'A Finnish sauna between the changing rooms, with a rain shower and a bench to cool down. Warm wood, soft light, quiet.',
+  },
+  {
+    image: pic6,
+    sketch: sketch6,
+    alt: 'Entrance with a long birch bench and an open steel stair',
+    eyebrow: 'Arrive',
+    title: 'The entrance',
+    text: 'Shoes off at the long birch bench, a quick hello at the counter, and the stair up to the mezzanine. The day starts here.',
+  },
+];
 ---
 
 <BaseLayout title={page.title} breadcrumbs={[PAGES.home, page]}>
-  <UnderConstruction />
+  <h1 class="world-title">
+    <img src={withBase('/Fitness20World.svg')} alt="Fitness 2.0 World" width="600" height="54" />
+  </h1>
+  <p class="world-intro">
+    A preview of the place where the Fitness 2.0 ideas come to life: from a hand-drawn sketch to
+    the space itself.
+  </p>
+  <div class="world-sections">
+    {
+      sections.map((s, i) => (
+        <WorldSection
+          image={s.image}
+          sketch={s.sketch}
+          alt={s.alt}
+          eyebrow={s.eyebrow}
+          title={s.title}
+          reversed={i % 2 === 1}
+        >
+          <p>{s.text}</p>
+        </WorldSection>
+      ))
+    }
+  </div>
 </BaseLayout>
+
+<style>
+  .world-title {
+    margin: 1rem 0 1.5rem;
+  }
+
+  .world-title img {
+    width: min(32rem, 100%);
+  }
+
+  .world-intro {
+    max-width: var(--article-width);
+    margin: 0 0 3rem;
+    color: var(--color-muted);
+  }
+
+  .world-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 5rem;
+  }
+
+  @media (min-width: 48rem) {
+    .world-sections {
+      gap: 7rem;
+    }
+  }
+</style>

@@ -22,6 +22,7 @@ const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>document.documentElement.classList.add('js');</script>
     <meta name="description" content={description} />
     <title>{pageTitle}</title>
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
@@ -41,3 +42,20 @@ const pageTitle = title ? `${title} | ${SITE_NAME}` : SITE_NAME;
     </main>
   </body>
 </html>
+
+<script>
+  const revealEls = document.querySelectorAll('.reveal');
+  if (revealEls.length) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('in');
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.15 },
+    );
+    revealEls.forEach((el) => observer.observe(el));
+  }
+</script>

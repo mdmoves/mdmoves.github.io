@@ -1,0 +1,184 @@
+---
+import type { ImageMetadata } from 'astro';
+import type { SvgComponent } from 'astro/types';
+import ArticleImage from './ArticleImage.astro';
+import { IMAGE_WIDTHS } from '../consts';
+
+interface Props {
+  image: ImageMetadata;
+  /** Hand-drawn sketch (fineliner SVG) that is drawn line by line before the image appears. */
+  sketch: SvgComponent;
+  alt: string;
+  eyebrow?: string;
+  title: string;
+  /** Places the image on the right on wide screens. */
+  reversed?: boolean;
+}
+
+const { image, sketch: Sketch, alt, eyebrow, title, reversed = false } = Astro.props;
+---
+
+<section class:list={['world-section', { reversed }]}>
+  <figure class="world-frame" data-sketch-frame>
+    <Sketch class="world-sketch" aria-hidden="true" focusable="false" />
+    <div class="world-photo">
+      <ArticleImage
+        image={image}
+        alt={alt}
+        widths={IMAGE_WIDTHS.world}
+        sizes="(max-width: 48rem) 100vw, 34rem"
+        class="world-image"
+      />
+    </div>
+  </figure>
+  <div class="world-text reveal">
+    {eyebrow && <p class="world-eyebrow">{eyebrow}</p>}
+    <h2>{title}</h2>
+    <slot />
+  </div>
+</section>
+
+<script>
+  const DRAW_MS = 1500;
+  // The photo starts fading in this long before the sketch ends, so both finish together.
+  const FADE_MS = 800;
+  // Keeps the round line caps hidden before a stroke starts.
+  const CAP_MARGIN = 5;
+
+  const frames = document.querySelectorAll<HTMLElement>('[data-sketch-frame]');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const draw = (frame: HTMLElement, paths: SVGPathElement[], lengths: number[]) => {
+    const total = lengths.reduce((sum, l) => sum + l, 0);
+    let delay = 0;
+    paths.forEach((path, i) => {
+      const duration = (DRAW_MS * lengths[i]) / total;
+      path.animate(
+        [{ strokeDashoffset: `${lengths[i] + CAP_MARGIN}px` }, { strokeDashoffset: '0px' }],
+        { duration, delay, easing: 'ease-in-out', fill: 'forwards' },
+      );
+      delay += duration;
+    });
+    frame.style.setProperty('--fade-ms', `${FADE_MS}ms`);
+    setTimeout(() => frame.classList.add('drawn'), Math.max(DRAW_MS - FADE_MS, 0));
+  };
+
+  if (reduceMotion) {
+    frames.forEach((frame) => frame.classList.add('drawn'));
+  } else {
+    const prepared = new Map<Element, { paths: SVGPathElement[]; lengths: number[] }>();
+
+    frames.forEach((frame) => {
+      const paths = Array.from(frame.querySelectorAll<SVGPathElement>('.world-sketch path'));
+      const lengths = paths.map((p) => Math.max(p.getTotalLength(), 1));
+      paths.forEach((p, i) => {
+        p.style.strokeDasharray = `${lengths[i]} ${lengths[i] + 2 * CAP_MARGIN}`;
+        p.style.strokeDashoffset = `${lengths[i] + CAP_MARGIN}`;
+      });
+      frame.classList.add('ready');
+      prepared.set(frame, { paths, lengths });
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          const { paths, lengths } = prepared.get(entry.target)!;
+          draw(entry.target as HTMLElement, paths, lengths);
+        }
+      },
+      { threshold: 0.5 },
+    );
+    frames.forEach((frame) => observer.observe(frame));
+  }
+</script>
+
+<style>
+  .world-section {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+  }
+
+  .world-frame {
+    position: relative;
+    margin: 0;
+    aspect-ratio: 3 / 2;
+  }
+
+  .world-frame :global(.world-sketch),
+  .world-photo,
+  .world-photo :global(.world-image) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .world-frame :global(.world-sketch path) {
+    stroke: var(--color-text);
+  }
+
+  .world-photo {
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--color-container);
+    box-shadow: var(--shadow);
+    transition: opacity var(--fade-ms, 0.6s) ease;
+  }
+
+  .world-photo :global(.world-image) {
+    object-fit: cover;
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Without JS, the photo is shown directly. */
+  :global(.js) .world-frame:not(.ready) :global(.world-sketch) {
+    visibility: hidden;
+  }
+
+  :global(.js) .world-frame:not(.drawn) .world-photo {
+    opacity: 0;
+  }
+
+  @media (hover: hover) {
+    .world-frame.drawn:hover :global(.world-image) {
+      transform: scale(1.05);
+    }
+  }
+
+  .world-text.reveal {
+    transition-delay: 0.15s;
+  }
+
+  .world-eyebrow {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .world-text h2 {
+    margin: 0.25rem 0 0.75rem;
+    font-size: 1.75rem;
+  }
+
+  .world-text :global(p:not(.world-eyebrow)) {
+    margin: 0 0 1rem;
+    color: var(--color-muted);
+  }
+
+  @media (min-width: 48rem) {
+    .world-section {
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+    }
+
+    .world-section.reversed .world-frame {
+      order: 2;
+    }
+  }
+</style>

@@ -28,6 +28,7 @@ export const PLACEHOLDER_IMAGE = '/placeholder.jpg';
 export const IMAGE_WIDTHS = {
   card: [400, 800],
   article: [640, 960, 1408],
+  world: [560, 840, 1120],
 };
 
 export const UI = {
